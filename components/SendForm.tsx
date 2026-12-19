@@ -19,8 +19,6 @@ import {
   isValidAmount,
   isValidMemo,
   isAmountWithinBalance,
-  subtractAmounts,
-  toStroops,
 } from "../lib/stellar/validation";
 import { recordSubmittedTransaction } from "../lib/stellar/tx-tracker";
 import { explorerTxUrl, stellarConfig } from "../lib/stellar/config";
@@ -331,10 +329,11 @@ export function SendForm() {
   );
 
   const selected = assetOptions.find((o) => o.key === assetKey);
-  const spendable =
-    selected && reserve && selected.balance.assetCode === "native"
-      ? subtractAmounts(selected.balance.total, reserve.totalReserved)
-      : (selected?.balance.total ?? "0");
+  // Available-to-send from the exact reserves breakdown (#52): XLM is
+  // total − minimum balance − selling liabilities; issued assets are
+  // balance − selling liabilities. Read-only context; validation below
+  // and the builder both enforce it.
+  const spendable = selected?.balance.available ?? selected?.balance.total ?? "0";
 
   // Track whether the selected draft asset no longer has a trustline on-chain.
   useEffect(() => {
@@ -1069,7 +1068,7 @@ export function SendForm() {
             setRevalidationReady(true);
           }}
           error={fieldErrors.amount}
-          hint={`Spendable: ${spendable}`}
+          hint={`Available to send: ${spendable} of ${selected?.balance.total ?? "0"} total${selected?.balance.assetCode === "native" && reserve ? ` (${reserve.totalReserved} XLM minimum balance${reserve.estimated ? ", estimated" : ""} plus offer commitments are not sendable)` : selected?.balance.sellingLiabilities && selected.balance.sellingLiabilities !== "0" ? ` (${selected.balance.sellingLiabilities} committed to open offers)` : ""}`}
         />
         <Input
           label={federationMemo ? "Memo (required by federation)" : "Memo (optional)"}
