@@ -310,115 +310,71 @@ go; asset search must only ever call the configured Horizon `/assets`.
       1.66.0 exact-pinned (maintainer-approved, Chromium only, no CI
       change in this PR); suite passes 3× locally with failure artefacts.
 
-## 18. Anchor flow shell, recovery, and accessibility (issue #61)
+## 18. Orderbook viewer (issue #48, read-only)
 
-Automated coverage is `tests/anchors-flow.test.tsx` (neutral registry and
-capabilities, pre-checks, announcement throttle, SEP-38 indicative quotes,
-SEP-6 API client, and component tests for the SEP-24 journey, SEP-6 path,
-reload recovery, duplicate-start guard, anchor-down recovery, validation
-error summary, and account switch). Fixtures use generic example domains; no
-partner is named. The manual pass below needs a keyboard and a narrow
-viewport (DevTools device toolbar).
+Automated: `tests/orderbook.test.ts` (normal/empty/one-sided/large/
+repeating-decimal fixtures, exact spread, reciprocal swap). Live Horizon
+comparison recorded 2026-12-18 during development (public testnet,
+read-only API, not a UI pass): XLM/USDC
+(`GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`) best bid
+0.1080000, best ask 0.1188000 — the parser reproduces these rationals
+exactly from the recorded fixture shape.
 
-- [ ] **/anchors** shows the step indicator (`1. Details & quote` … `4. Track
-status`), a **Testnet preview** badge on testnet, and a neutral anchor
-      list with capabilities (SEP-24 / SEP-6 / SEP-38 draft) and no ranking.
-- [ ] Withdraw/deposit with an issued asset and no trustline → a plain-language
-      trustline blocker with an **Add a trustline →** link appears **before**
-      any authentication request; Start is disabled. Low spendable XLM shows
-      the reserve blocker with a **Receive XLM →** link.
-- [ ] Enter an amount and choose **Get indicative quote** → the panel is
-      labelled **Indicative quote (SEP-38 draft)** with sell/buy amounts,
-      price, and expiry; a quote failure shows a safe message and still lets
-      you continue.
-- [ ] Start a SEP-24 deposit → step moves to "You are leaving Nyx" with the
-      anchor transaction id. **Back** returns to details; the pending record
-      is still listed and Start is blocked by the duplicate-start guard
-      (Resume / Check status / Dismiss still work).
-- [ ] Reload the page at any step → pending transactions appear under
-      **Anchor sessions on this device** with Resume, Check status, and
-      Dismiss; a record started with a different account shows a notice and
-      its Resume/Check status buttons are disabled.
-- [ ] With an anchor configured for SEP-6, choose **API (SEP-6)** and start →
-      the transfer id is saved and shown; **Check status** updates it and a
-      terminal status marks it returned and scrubs any stored URL.
-- [ ] Block the anchor's transfer endpoint, then start from details → the
-      error is shown, the flow returns to details with no record created, and
-      retrying recovers.
-- [ ] Enter an invalid amount (`0`, 8 decimals) and a 29-byte memo → error
-      summary at the top lists both messages as links to the fields, receives
-      focus, and Enter on a link moves to that field.
-- [ ] Keyboard only: Tab through anchor choice, direction, asset, protocol,
-      amount, quote, memo, Start; focus moves to the step heading on each
-      stage change; stage and status changes are announced via a polite
-      live region and repeated status checks are throttled; works at 360px
-      width with no horizontal scroll.
-- [ ] Switch account mid-flow (log out/unlock another key in another tab) →
-      the flow resets to step 1 and pending transactions stay tied to the
-      original account.
+- [ ] Market tab → pick a held/trusted pair → bids/asks match Horizon
+      `/order_book` for the same pair; full issuers shown; pair in URL
+      survives reload/share.
+- [ ] Swap pair direction → prices invert; empty/one-sided pair shows the
+      explicit state, not zeroes; stale label appears after 30s hidden.
+- [ ] Polling pauses while tab hidden or wallet locked.
 
-## 20. Connectivity and degraded-network UX (issue #80)
+## 19. Swap quote explorer (issue #49, read-only)
 
-Automated coverage is `tests/connectivity.test.ts` (probe classification,
-captive-portal rejection, probe timeout, debounce, rapid toggling, stop on
-lock/hidden, user-triggered check, submission guidance). The manual pass below
-uses DevTools → Network → Offline and throttling.
+Automated: `tests/paths.test.ts` (multi-hop, no-path, trustline,
+untrusted-only, pool-share exclusion, boundary, slippage bounds). Live
+Horizon comparison recorded 2026-12-18 (read-only API): strict-send
+10 XLM → USDC (issuer above) returned destination 22.2679888 with an
+empty path — note this routes through pool liquidity and need not match
+the orderbook mid-price; the UI displays Horizon's amounts verbatim.
 
-- [ ] While unlocked, the banner shows **Online** and the `/status`
-      Connectivity card shows state, last checked time, and latency. Only the
-      configured Horizon root is requested (check DevTools → Network); no
-      third-party hosts are contacted.
-- [ ] DevTools → Offline: within ~1–2 seconds the banner shows **Offline** and
-      dashboard/history show a stale notice with the last-updated time and a
-      **Retry** button. Receive still shows the address and QR code, with an
-      offline note.
-- [ ] Toggle Offline on and back on quickly (<1s): no offline banner flash.
-- [ ] Send and Trustlines are disabled with a plain-language reason while
-      offline; the reason is announced politely and focus does not move.
-- [ ] Throttle to Slow 3G: a probe above the slow threshold shows **Degraded —
-      slow connection**, Send/Trustlines show a warning but stay usable.
-- [ ] Block the Horizon host (or simulate timeout): banner and `/status` show
-      **Degraded**, and **Check again** triggers a fresh probe. While sending,
-      the button shows progress, a timeout shows an honest error with retry,
-      and no duplicate submission is made automatically.
-- [ ] Lock the wallet: probing stops (no Horizon requests in DevTools) and the
-      banner says connectivity is paused while locked. Hide the tab: probing
-      stops until the tab is visible again.
-- [ ] Screen readers: state changes are announced via a polite live region,
-      and keyboard focus is never moved by a connectivity change.
+- [ ] Swap quotes tab → quote a liquid pair; hop-by-hop path, rate, and
+      expiry countdown show; expiry requotes; editing inputs discards the
+      old quote visibly; no execution button exists.
+- [ ] Destination without trustline, no-path pair, and unaffordable
+      strict-receive each show their distinct state.
 
-## 19. Pending-transaction tracker (issue #44)
+## 20. Balance breakdown (issue #52)
 
-Automated coverage is `tests/tx-tracker.test.ts` (mocked Horizon responses for
-success, failure with result codes, not-found-yet with backoff, transient
-errors, full-window unknown, expiry/retention/cap, dedupe, network filtering,
-and history reconciliation). Manual testnet pass below.
+Automated: `tests/reserves.test.ts` (subentry mixes, liabilities,
+exactly-at-minimum, sponsorship, base-reserve change, clamping).
 
-- [ ] Send a small testnet payment from `/send`; after success open `/status`:
-      the **Submitted transactions** card lists the hash as **pending** (or
-      already **confirmed** if the network finalized quickly) with amount,
-      asset, and a shortened destination.
-- [ ] Reload the browser immediately after submitting: the tracker entry
-      survives, polling resumes, and the entry resolves to **confirmed**.
-- [ ] Dashboard Activity shows the payment exactly once, linked to its hash
-      (not missing while history lags, not duplicated when history catches up).
-      Once history contains the hash, the tracker entry is retired and the
-      status card no longer lists it.
-- [ ] Deliberately submit a failing testnet payment (e.g. send a custom asset
-      to an account without a trustline): the tracker resolves it to **failed**
-      and shows plain-language text with a next step (for example, "The
-      recipient does not have a trustline…"), with no raw XDR.
-- [ ] Stop the tracker with **Dismiss** / **Stop tracking** and confirm the
-      entry is gone from storage (`nyx.tx_tracker.v1` in localStorage).
-- [ ] Simulate a hash that never appears (or block Horizon transaction lookups
-      in DevTools): after the tracking window the entry becomes **unknown —
-      check explorer** with a working **Copy hash** button, not "failed".
-- [ ] Switch network config (testnet ↔ mainnet build): tracker entries for the
-      other network are not listed and their hashes are never polled against
-      the wrong Horizon.
-- [ ] Lock the wallet while an entry is pending: polling stops (no Horizon
-      requests in DevTools); unlocking resumes tracking.
-- [ ] Confirm localStorage `nyx.tx_tracker.v1` contains only hash, network,
-      account, destination, asset, stroops amount, timestamps, and poll state —
-      no secret key, seed, password, session material, signed XDR, or builder
-      output.
+- [ ] Dashboard → available vs total per asset; expand "Why isn't it all
+      available?" → components reconcile to the total; estimated label
+      appears only when the ledger read fails (block Horizon to check).
+- [ ] Send form shows available-to-send context; amount above available
+      is blocked naming the available amount.
+
+## 21. Component test suite (issue #86)
+
+`tests/components/` runs on existing tooling only — vitest + jsdom +
+ReactDOM `act`, already in devDependencies. **No new devDependency was
+added**; Testing Library would need recorded maintainer approval first
+(the issue's approval gate). Queries are by role/label/text via
+`tests/components/helpers.tsx`, never by CSS class or snapshot, so
+blush-token changes cannot break selectors. Wallet/Horizon are mocked at
+the component boundary; no real seeds; offline and deterministic (no
+sleeps — microtask flushes and explicit promise resolution).
+
+Coverage: SendForm validation/submit-disabled/announced errors/
+exactly-once confirm + available context; BalanceList
+native/issued/zero/loading/empty/error + breakdown; HistoryList
+loading/empty/error/rows/pagination/async-after-unmount; WalletGate
+checking/locked/none/unlocked/public-path, auto-lock transition with no
+protected flash.
+
+Verified during development: deliberately breaking a validation rule
+(memo limit 28 → 2800 bytes) made the SendForm memo test fail; reverted.
+
+Adding a component test: create `tests/components/<name>.test.tsx` with
+`// @vitest-environment jsdom` on line 1, mock `WalletProvider` (and any
+Horizon module) with `vi.mock` + a mutable state object, render via
+`createHarness()`, and assert on roles/labels/text.
