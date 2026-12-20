@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
+import { DisplayPreferences } from "../../components/DisplayPreferences";
 import { Card, CardTitle } from "../../components/ui/Card";
 import { useTxTracker } from "../../components/useTxTracker";
 import {
@@ -18,8 +19,8 @@ import { stellarConfig } from "../../lib/stellar/config";
 import { friendlyErrorMessage } from "../../lib/errors";
 import { Input } from "../../components/ui/Input";
 import { useWallet } from "../../components/WalletProvider";
-import { useConnectivity } from "../../components/ConnectivityProvider";
-import { describeConnectivity } from "../../lib/connectivity";
+import { SecurityActivity } from "../../components/SecurityActivity";
+import { recordSecurityEvent } from "../../lib/wallet/security-log";
 import {
   accountSummaryFilename,
   buildAccountSummary,
@@ -106,13 +107,19 @@ export default function StatusPage() {
       link.download = accountSummaryFilename(stellarConfig.name, publicKey);
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 0);
+      // Recorded as "started", honestly: the browser may still cancel
+      // the save, and Nyx cannot observe whether the file landed. The
+      // entry carries no address, balance, or filename.
+      recordSecurityEvent({ type: "account_summary_download_started" });
     } catch (e) {
+      recordSecurityEvent({ type: "account_summary_download_failed" });
       setExportError(friendlyErrorMessage(e, "Could not build the account summary."));
     }
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-[var(--nyx-list-gap)]">
+      <DisplayPreferences />
       <Card>
         <CardTitle>Status</CardTitle>
         <p className="text-sm text-dim">
@@ -286,30 +293,7 @@ export default function StatusPage() {
         )}
       </Card>
 
-      <Card>
-        <CardTitle>Submitted transactions</CardTitle>
-        <p className="text-sm text-dim">
-          Pending payments tracked from this browser. Nyx checks Horizon by hash until the
-          result is final. Tracking is read-only and never resubmits a transaction.
-        </p>
-        {tracked.length === 0 ? (
-          <p className="mt-3 text-sm text-dim">
-            No tracked transactions on this network.
-          </p>
-        ) : (
-          <ul className="mt-3 divide-y divide-blush-200">
-            {tracked.map((entry) => (
-              <TrackedRow
-                key={entry.hash}
-                entry={entry}
-                copied={copiedHash === entry.hash}
-                onCopy={() => void copyHash(entry.hash)}
-                onDismiss={() => dismissTracked(entry.hash)}
-              />
-            ))}
-          </ul>
-        )}
-      </Card>
+      <SecurityActivity />
 
       <div className="text-center">
         <Link
