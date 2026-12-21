@@ -30,6 +30,8 @@ export function NetworkBanner() {
 
   return (
     <div
+      role="region"
+      aria-label="Network notice"
       className={`border-b px-4 py-1.5 text-center text-xs ${
         isTestnet
           ? "border-blush-200 bg-blush-100 text-ink"
@@ -83,10 +85,10 @@ export function NetworkBanner() {
         ·
       </span>
       <a
-        className="font-medium text-blush-500 hover:text-blush-600"
+        className="font-medium text-blush-700 underline underline-offset-2 hover:text-blush-600"
         href={stellarConfig.explorerBaseUrl}
         target="_blank"
-        rel="noreferrer"
+        rel="noopener noreferrer"
       >
         Explorer
       </a>
@@ -96,10 +98,10 @@ export function NetworkBanner() {
             ·
           </span>
           <a
-            className="font-medium text-blush-500 hover:text-blush-600"
+            className="font-medium text-blush-700 underline underline-offset-2 hover:text-blush-600"
             href={stellarConfig.friendbotUrl}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
           >
             Friendbot
           </a>
@@ -108,7 +110,10 @@ export function NetworkBanner() {
       <span className="mx-2 text-dim" aria-hidden="true">
         ·
       </span>
-      <Link className="font-medium text-blush-500 hover:text-blush-600" href="/status">
+      <Link
+        className="font-medium text-blush-700 underline underline-offset-2 hover:text-blush-600"
+        href="/status"
+      >
         Status
       </Link>
     </div>
