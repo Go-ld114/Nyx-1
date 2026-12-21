@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 
+import { ExternalLink } from "./ui/ExternalLink";
+
 import { stellarConfig } from "../lib/stellar/config";
 import { describeConnectivity } from "../lib/connectivity";
 import { useConnectivity } from "./ConnectivityProvider";
@@ -30,6 +32,8 @@ export function NetworkBanner() {
 
   return (
     <div
+      role="region"
+      aria-label="Network notice"
       className={`border-b px-4 py-1.5 text-center text-xs ${
         isTestnet
           ? "border-blush-200 bg-blush-100 text-ink"
@@ -52,63 +56,32 @@ export function NetworkBanner() {
       <span className="mx-2 text-dim" aria-hidden="true">
         ·
       </span>
-      <span
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-        className={`font-semibold ${active ? stateTone : "text-dim"}`}
-      >
-        {active
-          ? snapshot.probing
-            ? "Checking…"
-            : stateLabel
-          : "Connectivity paused while locked"}
-      </span>
-      {active && (
-        <>
-          <span className="mx-2 text-dim" aria-hidden="true">
-            ·
-          </span>
-          <button
-            type="button"
-            onClick={checkNow}
-            disabled={snapshot.probing}
-            className="font-medium text-blush-500 hover:text-blush-600 disabled:opacity-50"
-          >
-            {snapshot.probing ? "Checking…" : "Check again"}
-          </button>
-        </>
-      )}
-      <span className="mx-2 text-dim" aria-hidden="true">
-        ·
-      </span>
-      <a
+      <ExternalLink
         className="font-medium text-blush-500 hover:text-blush-600"
         href={stellarConfig.explorerBaseUrl}
-        target="_blank"
-        rel="noreferrer"
       >
         Explorer
-      </a>
+      </ExternalLink>
       {stellarConfig.friendbotUrl && (
         <>
           <span className="mx-2 text-dim" aria-hidden="true">
             ·
           </span>
-          <a
+          <ExternalLink
             className="font-medium text-blush-500 hover:text-blush-600"
             href={stellarConfig.friendbotUrl}
-            target="_blank"
-            rel="noreferrer"
           >
             Friendbot
-          </a>
+          </ExternalLink>
         </>
       )}
       <span className="mx-2 text-dim" aria-hidden="true">
         ·
       </span>
-      <Link className="font-medium text-blush-500 hover:text-blush-600" href="/status">
+      <Link
+        className="font-medium text-blush-700 underline underline-offset-2 hover:text-blush-600"
+        href="/status"
+      >
         Status
       </Link>
     </div>
